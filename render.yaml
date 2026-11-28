@@ -1,0 +1,18 @@
+# Render.com (Blueprint). Isi GEMINI_API_KEY, NOVA_PASSCODE, NOVA_SECRET di dashboard Render (jangan ditulis di sini).
+services:
+  - type: web
+    name: nova
+    runtime: docker
+    plan: free
+    healthCheckPath: /api/health
+    envVars:
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: NOVA_PASSCODE
+        sync: false
+      - key: NOVA_SECRET
+        generateValue: true
+      - key: FIREBASE_CREDENTIALS
+        sync: false
+      - key: FIREBASE_STORAGE_BUCKET
+        sync: false

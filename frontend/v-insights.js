@@ -1,0 +1,24 @@
+/* Insight: dihitung dari data nyata di server. Tidak ada angka contoh. */
+N.views.insights = {
+  async render(el) {
+    const [tasks, goals, sess, je, exp] = await Promise.all([N.list('tasks'), N.list('goals'), N.list('study-sessions'), N.list('journal-entries'), N.list('expense-transactions')]);
+    const t = today(), days14 = Array.from({ length: 14 }, (_, i) => addDays(t, i - 13)), days7 = days14.slice(7), days30 = Array.from({ length: 30 }, (_, i) => addDays(t, i - 29));
+    const planned = d => tasks.filter(x => x.date === d).length + goals.filter(x => x.date === d).length, done = d => tasks.filter(x => x.date === d && x.done).length + goals.filter(x => x.date === d && x.done).length;
+    const p14 = days14.reduce((a, d) => a + planned(d), 0), d14 = days14.reduce((a, d) => a + done(d), 0), study7 = days7.reduce((a, d) => a + sess.filter(s => s.date === d).reduce((x, s) => x + s.minutes, 0), 0), spend7 = exp.filter(x => days7.includes(x.date)).reduce((a, x) => a + x.amount, 0), j30 = days30.filter(d => je.some(j => j.date === d)).length;
+    const active = d => done(d) > 0 || sess.some(s => s.date === d) || je.some(j => j.date === d);
+    let streak = 0; for (let i = 0; i < 60; i++) { const d = addDays(t, -i); if (active(d)) streak++; else if (i > 0) break; }
+    if (!p14 && !sess.length && !je.length && !exp.length) { el.innerHTML = `<div class="stack"><h1 class="display">Insight</h1><div class="card"><div class="empty">Belum ada data untuk dianalisis. Setelah kamu mencatat tugas, target, belajar, atau jurnal, ringkasannya muncul di sini.</div></div></div>`; return; }
+    el.innerHTML = `<div class="stack"><h1 class="display">Insight</h1><div class="grid g4 keep2">
+      <div class="card lav"><p class="eyebrow">Selesai (14 hari)</p><div class="stat">${p14 ? Math.round(d14 / p14 * 100) + '%' : '-'}</div><p class="tiny muted">${d14} dari ${p14} tugas & target</p></div>
+      <div class="card sage"><p class="eyebrow">Belajar (7 hari)</p><div class="stat">${Math.floor(study7 / 60)}j ${study7 % 60}m</div><p class="tiny muted">dari timer belajar</p></div>
+      <div class="card pink"><p class="eyebrow">Jurnal (30 hari)</p><div class="stat">${j30}</div><p class="tiny muted">hari menulis</p></div>
+      <div class="card butter"><p class="eyebrow">Hari aktif beruntun</p><div class="stat">${streak}</div><p class="tiny muted">ada yang selesai / belajar / jurnal</p></div></div>
+      <div class="grid g2"><div class="card"><h2 class="display">Rencana vs selesai</h2><div class="chartbox"><canvas id="i1"></canvas></div></div><div class="card"><h2 class="display">Menit belajar harian</h2><div class="chartbox"><canvas id="i2"></canvas></div></div>
+      <div class="card"><h2 class="display">Pengeluaran 14 hari</h2><div class="chartbox"><canvas id="i3"></canvas></div><p class="tiny muted">Total 7 hari terakhir: ${rp(spend7)}</p></div>
+      <div class="card"><h2 class="display">Beban per hari ke depan</h2><div class="chartbox"><canvas id="i4"></canvas></div><p class="tiny muted">Jumlah tugas + target terjadwal, supaya tidak ada hari yang kelewat padat.</p></div></div></div>`;
+    N.chart($('#i1', el), { type: 'bar', data: { labels: days14.map(d => parse(d).getDate()), datasets: [{ label: 'Direncanakan', data: days14.map(planned), backgroundColor: '#DCCCFB', borderRadius: 5 }, { label: 'Selesai', data: days14.map(done), backgroundColor: '#A9CBA0', borderRadius: 5 }] }, options: { maintainAspectRatio: false, scales: { y: { beginAtZero: true, ticks: { precision: 0 } } } } });
+    N.chart($('#i2', el), { type: 'line', data: { labels: days14.map(d => parse(d).getDate()), datasets: [{ label: 'Menit', data: days14.map(d => sess.filter(s => s.date === d).reduce((a, s) => a + s.minutes, 0)), borderColor: '#7F63C9', backgroundColor: 'rgba(183,160,238,.25)', fill: true, tension: .3 }] }, options: { maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true } } } });
+    N.chart($('#i3', el), { type: 'bar', data: { labels: days14.map(d => parse(d).getDate()), datasets: [{ label: 'Rp', data: days14.map(d => exp.filter(x => x.date === d).reduce((a, x) => a + x.amount, 0)), backgroundColor: '#F4B3C8', borderRadius: 5 }] }, options: { maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { ticks: { callback: v => (v / 1000) + 'rb' } } } } });
+    const fut = Array.from({ length: 14 }, (_, i) => addDays(t, i)); N.chart($('#i4', el), { type: 'bar', data: { labels: fut.map(d => parse(d).getDate()), datasets: [{ label: 'Item', data: fut.map(planned), backgroundColor: fut.map(d => planned(d) > 6 ? '#F4B3C8' : '#CFE3FA'), borderRadius: 5 }] }, options: { maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, ticks: { precision: 0 } } } } });
+  },
+};

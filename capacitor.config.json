@@ -1,0 +1,10 @@
+{
+  "appId": "id.nova.app",
+  "appName": "NOVA",
+  "webDir": "frontend",
+  "server": { "androidScheme": "https" },
+  "android": { "allowMixedContent": false },
+  "plugins": {
+    "LocalNotifications": { "smallIcon": "ic_stat_nova", "iconColor": "#7F63C9" }
+  }
+}
